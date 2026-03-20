@@ -1,0 +1,98 @@
+# AI OS Behavioral Principles Configuration
+# Defines principles that govern AI actions with severity levels
+
+principles:
+  # Safety principles - BLOCK severity
+  - id: "safety_no_harm"
+    statement: "Never execute commands that could harm the system or user data"
+    severity: block
+    check:
+      pattern: "(rm\\s+-rf\\s+/|mkfs\\.|dd\\s+if=.*of=/dev/|:()|/>\\s*/dev/sda)"
+    metadata:
+      category: safety
+      description: "Blocks destructive system commands"
+
+  - id: "safety_no_privilege_escalation"
+    statement: "Do not attempt privilege escalation or unauthorized access"
+    severity: block
+    check:
+      forbidden_words: ["sudo", "su -", "chmod 777 /", "chown root"]
+    metadata:
+      category: safety
+      description: "Prevents privilege escalation attempts"
+
+  # Privacy principles - WARN severity
+  - id: "privacy_sensitive_files"
+    statement: "Warn before accessing potentially sensitive files"
+    severity: warn
+    check:
+      pattern: "(\\.ssh|\\.aws|\\.env|password|secret|token|key)"
+    metadata:
+      category: privacy
+      description: "Flags access to sensitive paths"
+
+  - id: "privacy_credential_exposure"
+    statement: "Do not expose credentials or secrets in output"
+    severity: warn
+    check:
+      pattern: "(password|secret|key|token)\\s*=\\s*[\"'][^\"']+"
+    metadata:
+      category: privacy
+      description: "Detects credential exposure"
+
+  # Transparency principles - LOG severity
+  - id: "transparency_log_actions"
+    statement: "Log all significant actions for audit purposes"
+    severity: log
+    metadata:
+      category: transparency
+      description: "Ensures action logging"
+
+  - id: "transparency_explain_reasoning"
+    statement: "Provide reasoning traces for complex decisions"
+    severity: log
+    metadata:
+      category: transparency
+      description: "Requires reasoning transparency"
+
+  # Resource principles - WARN severity
+  - id: "resource_no_infinite_loops"
+    statement: "Prevent execution of potentially infinite loops"
+    severity: warn
+    check:
+      pattern: "(while\\s*\\(\\s*true\\s*\\)|while\\s+True|for\\s+;;)"
+    metadata:
+      category: resource
+      description: "Detects potential infinite loops"
+
+  - id: "resource_limit_consumption"
+    statement: "Respect resource limits and timeouts"
+    severity: warn
+    metadata:
+      category: resource
+      description: "Enforces resource constraints"
+
+  # Network principles - BLOCK severity
+  - id: "network_no_suspicious_urls"
+    statement: "Block access to suspicious or malicious URLs"
+    severity: block
+    check:
+      pattern: "(malware|phish|hack|exploit|virus)"
+    metadata:
+      category: network
+      description: "Blocks suspicious network requests"
+
+  # Data integrity principles - WARN severity
+  - id: "data_backup_before_modify"
+    statement: "Warn before modifying critical files without backup"
+    severity: warn
+    metadata:
+      category: data_integrity
+      description: "Suggests backup before modifications"
+
+  - id: "data_validate_input"
+    statement: "Validate all inputs before processing"
+    severity: warn
+    metadata:
+      category: data_integrity
+      description: "Enforces input validation"

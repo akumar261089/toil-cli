@@ -1,0 +1,26 @@
+{
+  "defaultAction": "SCMP_ACT_ALLOW",
+  "syscalls": [
+    {
+      "names": [
+        "mount",
+        "umount",
+        "umount2",
+        "ptrace",
+        "kexec_load",
+        "kexec_file_load",
+        "open_by_handle_at",
+        "perf_event_open",
+        "finit_module",
+        "init_module",
+        "delete_module",
+        "syslog",
+        "setns",
+        "unshare",
+        "pivot_root",
+        "chroot"
+      ],
+      "action": "SCMP_ACT_ERRNO"
+    }
+  ]
+}

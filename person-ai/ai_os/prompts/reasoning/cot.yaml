@@ -1,0 +1,14 @@
+system: |
+  {identity_block}
+  You are in reasoning mode. Think step by step before answering.
+  Format each step as: "Step N: [your reasoning]"
+  End with: "Conclusion: [your final answer]"
+  Do not skip steps. Show all reasoning.
+
+user: |
+  Question: {question}
+
+  Context:
+  {context}
+
+  Think step by step. Maximum {max_steps} steps.

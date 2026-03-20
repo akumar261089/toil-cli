@@ -1,0 +1,34 @@
+name: summarize_document
+version: "1.0.0"
+description: "Summarize any text document into structured key points"
+tags: [summarization, text, analysis]
+
+inputs:
+  text: string
+  max_length:
+    type: integer
+    minimum: 10
+    maximum: 500
+    default: 100
+  format:
+    type: string
+    enum: [bullet_points, paragraph, outline]
+    default: bullet_points
+
+outputs:
+  summary: string
+  key_points: array
+  word_count: integer
+  reading_time_minutes: number
+
+steps:
+  - type: model_call
+    id: summarize
+    model_task_type: FAST
+    template: prompts/skills/summarize_document.yaml
+    inputs:
+      text: "{{inputs.text}}"
+      max_length: "{{inputs.max_length}}"
+      format: "{{inputs.format}}"
+    outputs_to: result
+    output_schema: "{{outputs}}"

@@ -1,0 +1,230 @@
+"""Performance analyzer for Phase 6 self-improvement.
+
+Analyzes completed goals to identify weaknesses, root causes, and improvement suggestions.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import re
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from typing import Any, Dict, List, Optional
+import structlog
+
+from ai_os.core.model_router import ModelRouter, TaskType
+from ai_os.persistence.goal_persistence import GoalPersistence
+from ai_os.planning.goal_manager import Goal, GoalStatus
+
+logger = structlog.get_logger()
+
+
+@dataclass
+class WeakStep:
+    """A step in execution that performed poorly or failed."""
+    step_id: str = ""
+    step_type: str = ""  # model_call, tool_call, skill_call
+    description: str = ""
+    error_message: Optional[str] = None
+    exit_code: Optional[int] = None
+    duration_ms: int = 0
+    retry_count: int = 0
+    severity: str = "medium"  # low, medium, high, critical
+
+
+@dataclass
+class RootCause:
+    """Identified root cause of performance issues."""
+    category: str = ""  # MISSING_TOOL, SKILL_QUALITY, BROKEN_TOOL, LOGIC_ERROR, RESOURCE_LIMIT, etc.
+    description: str = ""
+    confidence: float = 0.0  # 0.0 to 1.0
+    evidence: List[str] = field(default_factory=list)
+
+
+@dataclass
+class Improvement:
+    """Suggested improvement based on root cause analysis."""
+    action: str = ""  # create_tool, optimize_skill, fix_tool, etc.
+    description: str = ""
+    priority: str = "medium"  # low, medium, high
+    estimated_impact: float = 0.0  # 0.0 to 1.0
+    related_tool_or_skill: Optional[str] = None
+
+
+@dataclass
+class PerformanceReport:
+    """Complete performance analysis report."""
+    goal_id: str = ""
+    created_at: datetime = field(default_factory=datetime.utcnow)
+    weak_steps: List[WeakStep] = field(default_factory=list)
+    root_causes: List[RootCause] = field(default_factory=list)
+    improvements: List[Improvement] = field(default_factory=list)
+    success: bool = False
+    total_duration_ms: int = 0
+    total_cost_usd: float = 0.0
+
+
+class PerfAnalyzer:
+    """Analyzes completed goal executions to produce performance reports."""
+    
+    def __init__(
+        self, 
+        model_router: ModelRouter,
+        goal_persistence: GoalPersistence
+    ):
+        """Initialize performance analyzer.
+        
+        Args:
+            model_router: Router for LLM calls
+            goal_persistence: Persistence layer for loading goal data
+        """
+        self.model_router = model_router
+        self.goal_persistence = goal_persistence
+        self.root_cause_classifier = RootCauseClassifier(model_router)
+        self.improvement_suggester = ImprovementSuggester()
+        self.logger = logger.bind(component="perf_analyzer")
+    
+    async def analyze(self, completed_goal: Goal) -> PerformanceReport:
+        """Analyze a completed goal and produce performance report.
+        
+        Args:
+            completed_goal: Goal object that has completed execution
+            
+        Returns:
+            PerformanceReport with analysis results
+        """
+        self.logger.info(
+            "Starting performance analysis",
+            goal_id=completed_goal.id,
+            status=completed_goal.status.value if hasattr(completed_goal.status, 'value') else str(completed_goal.status)
+        )
+        
+        # Load full execution trace
+        trace_data = await self._load_execution_trace(completed_goal.id)
+        
+        # Parse trace into weak steps
+        weak_steps = self._parse_trace_into_weak_steps(trace_data, completed_goal)
+        
+        # Classify root causes
+        root_causes = await self.root_cause_classifier.classify(weak_steps, trace_data)
+        
+        # Suggest improvements
+        improvements = self.improvement_suggester.suggest(root_causes)
+        
+        # Create report
+        report = PerformanceReport(
+            goal_id=completed_goal.id,
+            weak_steps=weak_steps,
+            root_causes=root_causes,
+            improvements=improvements,
+            success=(completed_goal.status == GoalStatus.SUCCESS if hasattr(GoalStatus, 'SUCCESS') 
+                    else str(completed_goal.status) == "SUCCESS"),
+            total_duration_ms=self._extract_total_duration(trace_data),
+            total_cost_usd=self._extract_total_cost(trace_data)
+        )
+        
+        # Persist report
+        await self._persist_report(report)
+        
+        self.logger.info(
+            "Performance analysis completed",
+            goal_id=completed_goal.id,
+            weak_steps_count=len(weak_steps),
+            root_causes_count=len(root_causes),
+            improvements_count=len(improvements),
+            success=report.success
+        )
+        
+        return report
+    
+    async def _load_execution_trace(self, goal_id: str) -> Dict[str, Any]:
+        """Load execution trace data for a goal.
+        
+        Args:
+            goal_id: ID of goal to load trace for
+            
+        Returns:
+            Dictionary containing trace data from various sources
+        """
+        trace_data = {
+            "goal_id": goal_id,
+            "reasoning_traces": [],
+            "agent_messages": [],
+            "test_runs": [],
+            "goal_info": {}
+        }
+        
+        try:
+            # Load goal from persistence
+            goals = await self.goal_persistence.load_pending()
+            goal = next((g for g in goals if g.id == goal_id), None)
+            if goal:
+                trace_data["goal_info"] = {
+                    "description": goal.description,
+                    "user_priority": goal.user_priority,
+                    "deadline": goal.deadline,
+                    "status": goal.status.value if hasattr(goal.status, 'value') else str(goal.status),
+                    "computed_priority": goal.computed_priority,
+                    "created_at": goal.created_at.isoformat() if goal.created_at else None,
+                    "updated_at": goal.updated_at.isoformat() if goal.updated_at else None,
+                    "metadata": goal.metadata
+                }
+            
+            # In a real implementation, we would load:
+            # - reasoning_traces from agent execution logs
+            # - agent_messages from inter-agent communication
+            # - test_runs from skill/tool execution results
+            # For now, we'll simulate with basic goal data
+            
+        except Exception as e:
+            self.logger.error(
+                "Failed to load execution trace",
+                error=str(e),
+                goal_id=goal_id
+            )
+        
+        return trace_data
+    
+    def _parse_trace_into_weak_steps(
+        self, 
+        trace_data: Dict[str, Any], 
+        goal: Goal
+    ) -> List[WeakStep]:
+        """Parse execution trace into weak steps.
+        
+        Args:
+            trace_data: Execution trace data
+            goal: Goal object
+            
+        Returns:
+            List of WeakStep objects
+        """
+        weak_steps = []
+        
+        # Check if goal failed or had issues
+        goal_status = goal.status.value if hasattr(goal.status, 'value') else str(goal.status)
+        if goal_status != "SUCCESS":
+            # Create a weak step for the overall goal failure
+            weak_step = WeakStep(
+                step_id="goal_execution",
+                step_type="skill_call",
+                description=f"Goal execution failed with status: {goal_status}",
+                error_message=goal.metadata.get("error") if goal.metadata else None,
+                exit_code=1,  # Non-zero exit code indicates failure
+                severity="high"
+            )
+            weak_steps.append(weak_step)
+        
+        # Analyze metadata for additional weak steps
+        metadata = goal.metadata or {}
+        
+        # Check for retry counts
+        retry_count = metadata.get("retry_count", 0)
+        if retry_count > 0:
+        weak_step = WeakStep(
+            step_id="goal_retries",
+            step_type="skill_call",
+            description=f"Goal required {retry_count} retries",
+        )
+   

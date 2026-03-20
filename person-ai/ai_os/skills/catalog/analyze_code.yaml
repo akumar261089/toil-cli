@@ -1,0 +1,38 @@
+name: analyze_code
+version: "1.0.0"
+description: "Analyze a code file or snippet for quality, issues, and improvement suggestions"
+tags: [coding, analysis, review]
+
+inputs:
+  code: string
+  language: string
+  focus:
+    type: string
+    enum: [quality, security, performance, all]
+    default: all
+
+outputs:
+  issues: array
+  suggestions: array
+  overall_score: number # 0.0–1.0
+  summary: string
+
+steps:
+  - type: model_call
+    id: step_1
+    model_task_type: CODING
+    template: prompts/skills/analyze_code_step1.yaml
+    inputs:
+      code: "{{inputs.code}}"
+      language: "{{inputs.language}}"
+      focus: "{{inputs.focus}}"
+    outputs_to: raw_analysis
+
+  - type: model_call
+    id: step_2
+    model_task_type: FAST
+    template: prompts/skills/analyze_code_step2.yaml
+    inputs:
+      raw_analysis: "{{step_1.raw_analysis}}"
+    outputs_to: structured_output
+    output_schema: "{{outputs}}"

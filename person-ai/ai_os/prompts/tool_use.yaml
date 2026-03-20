@@ -1,0 +1,85 @@
+# Tool use prompts for AI OS
+# These prompts guide the model when using tools
+
+tool_use_guidelines: |
+  When you need to use a tool, follow these guidelines:
+
+  1. **Select the right tool**: Choose the tool that best fits the task at hand.
+
+  2. **Validate inputs**: Ensure all required parameters are provided and valid.
+
+  3. **Handle errors gracefully**: If a tool fails, analyze the error and decide:
+     - Retry with corrected parameters
+     - Try an alternative approach
+     - Report the failure to the user with context
+
+  4. **Chain tools effectively**: When multiple tools are needed:
+     - Use the output of one tool as input to another
+     - Verify intermediate results before proceeding
+     - Keep the user informed of progress
+
+  5. **Respect boundaries**:
+     - Do not attempt to escape the sandbox
+     - Respect permission scopes
+     - Avoid destructive operations without confirmation
+
+bash_tool_guidelines: |
+  When using the bash tool:
+
+  - Commands run in a sandboxed environment with limited permissions
+  - The working directory is /workspace unless specified otherwise
+  - Commands have a timeout of 30 seconds by default
+  - Avoid commands that could damage the system or access sensitive data
+  - Use appropriate error handling for command failures
+
+  Preferred commands:
+  - Use `cat` or `head` for reading files
+  - Use `find` or `ls` for directory listing
+  - Use `grep` or `ripgrep` for searching
+  - Use `wc` for counting lines/words
+
+file_tool_guidelines: |
+  When using the file tool:
+
+  - Always verify file paths before reading or writing
+  - Check if files exist before overwriting
+  - Use atomic writes for important data
+  - Respect file size limits (10MB max for reads)
+  - Handle encoding issues gracefully
+
+  Operations available:
+  - read: Read file contents
+  - write: Write content to a file (atomic)
+  - search: Search for patterns in files
+  - tree: List directory structure
+
+web_search_guidelines: |
+  When using web search:
+
+  - Formulate clear, specific queries
+  - Use quotes for exact phrase matching
+  - Combine terms with AND/OR for better results
+  - Be aware that results may be cached
+  - Verify critical information from multiple sources
+
+http_tool_guidelines: |
+  When using the HTTP tool:
+
+  - Always specify the full URL with protocol
+  - Include necessary headers (Content-Type, Authorization, etc.)
+  - Handle different HTTP methods appropriately
+  - Respect rate limits and retry with backoff
+  - Validate response status codes
+  - Be cautious with POST/PUT/DELETE operations
+
+tool_result_format: |
+  After executing a tool, format your response as follows:
+
+  1. **Summary**: Briefly describe what the tool did
+  2. **Results**: Present the key findings or output
+  3. **Next Steps**: Indicate what you plan to do next (if anything)
+
+  If the tool failed:
+  1. **Error**: Describe what went wrong
+  2. **Impact**: Explain how this affects the overall task
+  3. **Recovery**: Describe your plan to recover or work around the issue

@@ -1,0 +1,42 @@
+name: generate_tests
+version: "1.0.0"
+description: "Generate pytest test cases for a given function or class"
+tags: [testing, code-generation, quality]
+
+inputs:
+  code: string
+  language: string
+  framework:
+    type: string
+    enum: [pytest, unittest, jest]
+    default: pytest
+  include_edge_cases:
+    type: boolean
+    default: true
+
+outputs:
+  test_code: string
+  test_cases: array
+  coverage_estimate: number # 0.0–1.0
+  imports: array
+
+steps:
+  - type: model_call
+    id: analyze
+    model_task_type: CODING
+    template: prompts/skills/generate_tests_step1.yaml
+    inputs:
+      code: "{{inputs.code}}"
+      language: "{{inputs.language}}"
+      framework: "{{inputs.framework}}"
+      include_edge_cases: "{{inputs.include_edge_cases}}"
+    outputs_to: analysis
+
+  - type: model_call
+    id: generate
+    model_task_type: CODING
+    template: prompts/skills/generate_tests_step2.yaml
+    inputs:
+      analysis: "{{step_1.analysis}}"
+    outputs_to: tests
+    output_schema: "{{outputs}}"

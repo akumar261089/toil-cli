@@ -1,0 +1,48 @@
+name: generate_plan
+version: "1.0.0"
+description: "Generate a structured plan for a described goal"
+tags: [planning, strategy, goal-setting]
+
+inputs:
+  goal: string
+  timeline:
+    type: string
+    enum: [short_term, medium_term, long_term]
+    default: medium_term
+  complexity:
+    type: string
+    enum: [low, medium, high]
+    default: medium
+  resources:
+    type: string
+    description: "Available resources and constraints"
+    default: ""
+
+outputs:
+  phases: array
+  tasks: array
+  timeline: string
+  risks: array
+  success_metrics: array
+
+steps:
+  - type: model_call
+    id: analyze_goal
+    model_task_type: REASONING
+    template: prompts/skills/generate_plan_step1.yaml
+    inputs:
+      goal: "{{inputs.goal}}"
+      timeline: "{{inputs.timeline}}"
+      complexity: "{{inputs.complexity}}"
+      resources: "{{inputs.resources}}"
+    outputs_to: goal_analysis
+
+  - type: model_call
+    id: generate_plan
+    model_task_type: REASONING
+    template: prompts/skills/generate_plan_step2.yaml
+    inputs:
+      goal: "{{inputs.goal}}"
+      analysis: "{{step_1.goal_analysis}}"
+    outputs_to: plan
+    output_schema: "{{outputs}}"

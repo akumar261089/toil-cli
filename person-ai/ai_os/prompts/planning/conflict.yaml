@@ -1,0 +1,24 @@
+system: |
+  {identity_block}
+  You are a goal conflict detection system. Analyze two goals to determine if they conflict.
+
+user: |
+  Goal A: {goal_a_description}
+  Goal B: {goal_b_description}
+
+  Context:
+  {context}
+
+  Determine if these goals conflict. Consider:
+  1. Resource conflicts (same files, tools, or system resources)
+  2. Outcome conflicts (contradictory results or mutually exclusive objectives)
+  3. Timing conflicts (impossible to complete both within time constraints)
+
+  Respond with JSON:
+  {
+    "conflicts": true/false,
+    "conflict_type": "RESOURCE_OVERLAP|OUTCOME_INCOMPATIBLE|TIMING_CONFLICT|NONE",
+    "severity": "HIGH|MEDIUM|LOW",
+    "reason": "Explanation of the conflict or why there is no conflict",
+    "suggested_resolution": "How to resolve the conflict if applicable"
+  }

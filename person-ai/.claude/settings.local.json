@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cd ai_os && touch core/__init__.py tools/__init__.py memory/__init__.py safety/__init__.py api/__init__.py secrets/__init__.py observability/__init__.py tests/__init__.py tests/conftest.py)",
+      "Bash(find:*)",
+      "Bash(python:*)",
+      "mcp__ide__executeCode",
+      "Bash(ls:*)"
+    ]
+  }
+}

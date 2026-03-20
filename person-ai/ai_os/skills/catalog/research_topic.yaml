@@ -1,0 +1,51 @@
+name: research_topic
+version: "1.0.0"
+description: "Research a topic with web search + synthesis"
+tags: [research, web-search, synthesis]
+
+inputs:
+  topic: string
+  max_sources:
+    type: integer
+    minimum: 1
+    maximum: 20
+    default: 5
+  include_recent:
+    type: boolean
+    default: true
+    description: "Whether to prioritize recent sources"
+
+outputs:
+  summary: string
+  sources: array
+  key_findings: array
+  confidence_score: number # 0.0–1.0
+
+steps:
+  - type: model_call
+    id: plan_research
+    model_task_type: FAST
+    template: prompts/skills/research_topic_step1.yaml
+    inputs:
+      topic: "{{inputs.topic}}"
+      max_sources: "{{inputs.max_sources}}"
+      include_recent: "{{inputs.include_recent}}"
+    outputs_to: research_plan
+
+  - type: tool_call
+    id: execute_searches
+    tool_id: web_search
+    inputs:
+      queries: "{{step_1.research_plan.queries}}"
+      max_results_per_query: 3
+    outputs_to: search_results
+
+  - type: model_call
+    id: synthesize
+    model_task_type: REASONING
+    template: prompts/skills/research_topic_step2.yaml
+    inputs:
+      topic: "{{inputs.topic}}"
+      search_results: "{{step_2.search_results}}"
+    outputs_to: synthesis
+    output_schema: "{{outputs}}"

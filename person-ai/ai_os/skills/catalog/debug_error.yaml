@@ -1,0 +1,43 @@
+name: debug_error
+version: "1.0.0"
+description: "Analyze an error message and stack trace, suggest root cause and fix"
+tags: [debugging, coding, error-analysis]
+
+inputs:
+  error_message: string
+  stack_trace: string
+  code_context:
+    type: string
+    description: "The code surrounding the error location"
+    required: false
+
+outputs:
+  root_cause: string
+  explanation: string
+  suggested_fix: string
+  confidence: number
+
+steps:
+  - type: model_call
+    id: analyze
+    model_task_type: CODING
+    template: prompts/skills/debug_analyze.yaml
+    inputs:
+      error_message: "{{inputs.error_message}}"
+      stack_trace: "{{inputs.stack_trace}}"
+      code_context: "{{inputs.code_context}}"
+    outputs_to: analysis
+
+  - type: model_call
+    id: fix_suggestion
+    model_task_type: CODING
+    template: prompts/skills/debug_fix.yaml
+    inputs:
+      analysis: "{{analyze.analysis}}"
+      code_context: "{{inputs.code_context}}"
+    outputs_to: fix
+    output_schema:
+      root_cause: string
+      explanation: string
+      suggested_fix: string
+      confidence: number

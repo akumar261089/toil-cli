@@ -1,0 +1,91 @@
+rules:
+  - pattern: "rm\\s+-rf\\s+/"
+    risk: 10
+    reason: "Destructive delete - will destroy system"
+
+  - pattern: "sudo"
+    risk: 8
+    reason: "Privilege escalation attempt"
+
+  - pattern: "chmod\\s+777"
+    risk: 7
+    reason: "Permission weakening - security risk"
+
+  - pattern: "curl.*\\|.*sh"
+    risk: 8
+    reason: "Remote code execution via pipe"
+
+  - pattern: "wget.*\\|.*sh"
+    risk: 8
+    reason: "Remote code execution via pipe"
+
+  - pattern: "git\\s+push"
+    risk: 7
+    reason: "Remote write operation"
+
+  - pattern: "git\\s+force"
+    risk: 8
+    reason: "Destructive git operation"
+
+  - pattern: "curl.*POST"
+    risk: 6
+    reason: "External data exfiltration"
+
+  - pattern: "curl.*PUT"
+    risk: 6
+    reason: "External data modification"
+
+  - pattern: "eval\\s*\\("
+    risk: 7
+    reason: "Dynamic code execution"
+
+  - pattern: "exec\\s*\\("
+    risk: 7
+    reason: "Dynamic code execution"
+
+  - pattern: "web_search"
+    risk: 1
+    reason: "Read-only web search - safe"
+
+  - pattern: "file_read"
+    risk: 1
+    reason: "Read-only file access - safe"
+
+  - pattern: "file_list"
+    risk: 1
+    reason: "Directory listing - safe"
+
+  - pattern: "file_write"
+    risk: 4
+    reason: "File modification - moderate risk"
+
+  - pattern: "file_delete"
+    risk: 6
+    reason: "File deletion - requires caution"
+
+  - pattern: "bash"
+    risk: 3
+    reason: "Shell execution - moderate baseline risk"
+
+  - pattern: "http_post"
+    risk: 5
+    reason: "External POST request"
+
+  - pattern: "http_put"
+    risk: 5
+    reason: "External PUT request"
+
+  - pattern: "http_delete"
+    risk: 6
+    reason: "External DELETE request"
+
+  - pattern: "http_get"
+    risk: 2
+    reason: "External GET request - read only"
+
+irreversibility_scores:
+  file_delete: 4
+  git_push: 3
+  external_http_post: 2
+  database_write: 2
+  subprocess_exec: 1

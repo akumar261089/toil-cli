@@ -1,0 +1,99 @@
+version: "3.8"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ai_os_postgres
+    environment:
+      POSTGRES_DB: ai_os
+      POSTGRES_USER: ai_os
+      POSTGRES_PASSWORD: devpassword
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ai_os -d ai_os"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ai_os_network
+
+  redis:
+    image: redis:7-alpine
+    container_name: ai_os_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ai_os_network
+
+  vault:
+    image: hashicorp/vault:1.16
+    container_name: ai_os_vault
+    environment:
+      VAULT_DEV_ROOT_TOKEN_ID: dev-root-token
+      VAULT_DEV_LISTEN_ADDRESS: 0.0.0.0:8200
+    ports:
+      - "8200:8200"
+    cap_add:
+      - IPC_LOCK
+    volumes:
+      - vaultdata:/vault/file
+    healthcheck:
+      test: ["CMD", "vault", "status"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ai_os_network
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ai_os_app
+    ports:
+      - "8000:8000"
+    environment:
+      # Database
+      DATABASE_URL: postgresql+asyncpg://ai_os:devpassword@postgres:5432/ai_os
+      # Redis
+      REDIS_URL: redis://redis:6379/0
+      # Vault
+      VAULT_ADDR: http://vault:8200
+      VAULT_TOKEN: dev-root-token
+      # App
+      APP_ENV: development
+      LOG_LEVEL: INFO
+      JWT_SECRET: dev-jwt-secret-change-in-production
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      vault:
+        condition: service_healthy
+    volumes:
+      - .:/app
+      - /app/.venv
+    networks:
+      - ai_os_network
+    command: uvicorn ai_os.api.main:app --host 0.0.0.0 --port 8000 --reload
+
+volumes:
+  pgdata:
+  redisdata:
+  vaultdata:
+
+networks:
+  ai_os_network:
+    driver: bridge

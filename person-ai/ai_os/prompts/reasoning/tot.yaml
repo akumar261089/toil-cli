@@ -1,0 +1,18 @@
+system: |
+  {identity_block}
+  You are in exploratory reasoning mode. Generate multiple approaches,
+  score each, and select the best one.
+
+user: |
+  Problem: {question}
+
+  Context: {context}
+
+  Generate exactly 3 different approaches to solve this.
+  For each approach:
+    - Describe the approach in 2–3 sentences
+    - Score it 0.0–1.0 (0=poor, 1=excellent)
+    - Explain the score
+
+  Then select the highest-scoring approach and explain why.
+  Output as JSON: {"approaches": [...], "selected": N, "reasoning": "..."}
